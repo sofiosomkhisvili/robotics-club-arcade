@@ -1,6 +1,6 @@
 /* Configure API_URL after deploying google-apps-script/Code.gs. */
 const API_URL = "";
-const GAME_EMBED_URL = "";
+const GAME_EMBED_URL = "https://arcade.makecode.com/---run?id=S05993-32471-88962-62819";
 const form = document.getElementById("score-form");
 const message = document.getElementById("form-message");
 const submitButton = document.getElementById("submit-button");
