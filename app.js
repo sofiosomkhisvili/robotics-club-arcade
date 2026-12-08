@@ -1,5 +1,5 @@
 /* Configure API_URL after deploying google-apps-script/Code.gs. */
-const API_URL = "https://script.google.com/macros/s/AKfycbyW8si98jcwD-tqvQzxkS4NOZE0pMq9Pjk9FPe6MsnahLioFJ-yBEWSi1ZZhUuQ5mu6xA/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwVOVDgol4pL-qcukvTQYQnT2EQIuVRChSGrlhYWQGZeQrOhIeOI8rXZ_JjG8o5LEgpvA/exec";
 const GAME_EMBED_URL = "https://arcade.makecode.com/---run?id=S05993-32471-88962-62819";
 const form = document.getElementById("score-form");
 const message = document.getElementById("form-message");
