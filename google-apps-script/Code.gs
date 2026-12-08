@@ -4,7 +4,7 @@
  * set SPREADSHEET_ID, then Deploy as Web app (Execute as Me, access Anyone).
  * Public prototype: scores are not verified as genuinely earned in the game.
  */
-const SPREADSHEET_ID = "PASTE_GOOGLE_SHEET_ID_HERE";
+const SPREADSHEET_ID = "14uQCgj0xish8r3uoMNjC0SwqMzMkOd0bOEXMizqftUA/edit?gid=0#gid=0";
 const SHEET_NAME = "Scores";
 function getSheet_() {
   const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
