@@ -1,21 +1,24 @@
-/* Configure API_URL after deploying google-apps-script/Code.gs. */
+/* Robotics Club Arcade — automatic score bridge */
 const API_URL = "https://script.google.com/macros/s/AKfycbwVOVDgol4pL-qcukvTQYQnT2EQIuVRChSGrlhYWQGZeQrOhIeOI8rXZ_JjG8o5LEgpvA/exec";
 const GAME_EMBED_URL = "https://arcade.makecode.com/---run?id=S05993-32471-88962-62819";
+const MAKECODE_ORIGIN = "https://arcade.makecode.com";
 const form = document.getElementById("score-form");
 const message = document.getElementById("form-message");
 const submitButton = document.getElementById("submit-button");
 const leaderboard = document.getElementById("leaderboard");
+let gameIframe = null;
+let currentPlayer = localStorage.getItem("roboticsArcadePlayer") || "";
 
 function setupGame() {
   if (!GAME_EMBED_URL) return;
   const frame = document.getElementById("game-frame");
-  frame.innerHTML = "";
-  const iframe = document.createElement("iframe");
-  iframe.src = GAME_EMBED_URL;
-  iframe.title = "Robotics Club Arcade game";
-  iframe.allow = "autoplay; fullscreen";
-  iframe.loading = "lazy";
-  frame.appendChild(iframe);
+  frame.replaceChildren();
+  gameIframe = document.createElement("iframe");
+  gameIframe.src = GAME_EMBED_URL;
+  gameIframe.title = "Robotics Club Arcade game";
+  gameIframe.allow = "autoplay; fullscreen";
+  gameIframe.loading = "lazy";
+  frame.appendChild(gameIframe);
 }
 function showRows(rows) {
   leaderboard.replaceChildren();
@@ -35,10 +38,6 @@ function showRows(rows) {
   });
 }
 function loadLeaderboard() {
-  if (!API_URL) {
-    leaderboard.innerHTML = '<div class="empty-state">რეიტინგის ჩასართავად app.js ფაილში უნდა დაემატოს Google Apps Script-ის Web App URL.</div>';
-    return;
-  }
   const callbackName = "arcadeLeaderboardCallback";
   const oldScript = document.getElementById("leaderboard-jsonp"); if (oldScript) oldScript.remove();
   window[callbackName] = (data) => { showRows(data && data.rows ? data.rows : []); delete window[callbackName]; };
@@ -47,19 +46,50 @@ function loadLeaderboard() {
   script.onerror = () => { leaderboard.textContent = "რეიტინგის ჩატვირთვა ვერ მოხერხდა. გადაამოწმე API-ის მისამართი."; delete window[callbackName]; };
   document.body.appendChild(script);
 }
-form.addEventListener("submit", async (event) => {
+form.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (!API_URL) { message.textContent = "ქულების შენახვა ჯერ ჩართული არ არის — ჯერ Google Sheets უნდა დავაკავშიროთ."; return; }
   const player = document.getElementById("player-name").value.trim();
-  const score = Number(document.getElementById("score").value);
-  if (player.length < 2 || player.length > 16 || !Number.isInteger(score) || score < 0 || score > 999999) { message.textContent = "შეამოწმე ფსევდონიმი და ქულა."; return; }
-  submitButton.disabled = true; message.textContent = "იგზავნება...";
-  try {
-    await fetch(API_URL, {method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({player,score,game:"arcade-01"})});
-    message.textContent = "შედეგი გაიგზავნა. რეიტინგი განახლდება რამდენიმე წამში.";
-    form.reset(); window.setTimeout(loadLeaderboard, 2500);
-  } catch (error) { message.textContent = "გაგზავნა ვერ მოხერხდა. სცადე ხელახლა."; }
-  finally { submitButton.disabled = false; }
+  if (player.length < 2 || player.length > 16) {
+    message.textContent = "ფსევდონიმი უნდა შეიცავდეს 2-დან 16 სიმბოლომდე.";
+    return;
+  }
+  currentPlayer = player.replace(/[<>]/g, "");
+  localStorage.setItem("roboticsArcadePlayer", currentPlayer);
+  message.textContent = "ფსევდონიმი შენახულია. ითამაშე — ქულა ავტომატურად ჩაიწერება.";
 });
+document.getElementById("player-name").value = currentPlayer;
+
+async function saveGameScore(score) {
+  if (!currentPlayer) {
+    message.textContent = "ჯერ მიუთითე შენი ფსევდონიმი და დააჭირე შენახვას.";
+    return;
+  }
+  if (!Number.isInteger(score) || score < 0 || score > 999999) return;
+  submitButton.disabled = true;
+  message.textContent = "თამაშის შედეგი იგზავნება...";
+  try {
+    await fetch(API_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify({player: currentPlayer, score, game: "arcade-01"})
+    });
+    message.textContent = "შედეგის გაგზავნის მოთხოვნა შესრულდა. რეიტინგი მალე განახლდება.";
+    window.setTimeout(loadLeaderboard, 3000);
+  } catch (error) {
+    message.textContent = "შედეგის გაგზავნა ვერ მოხერხდა. სცადე ხელახლა.";
+  } finally {
+    submitButton.disabled = false;
+  }
+}
+
+/* The MakeCode game must post {type:"ROBOTICS_ARCADE_SCORE", score: number} to its parent window. */
+window.addEventListener("message", (event) => {
+  if (event.origin !== MAKECODE_ORIGIN || !gameIframe || event.source !== gameIframe.contentWindow) return;
+  const data = event.data;
+  if (data && data.type === "ROBOTICS_ARCADE_SCORE") saveGameScore(Number(data.score));
+});
+
 document.getElementById("refresh-button").addEventListener("click", loadLeaderboard);
-setupGame(); loadLeaderboard();
+setupGame();
+loadLeaderboard();
